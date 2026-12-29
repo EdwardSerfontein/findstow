@@ -38,6 +38,10 @@ pub fn libstow_home() -> PathBuf {
     app_home("LIBSTOW_HOME", "Libstow")
 }
 
+pub fn talestow_home() -> PathBuf {
+    app_home("TALESTOW_HOME", "Talestow")
+}
+
 /// The installed program of a Stow app, when it is installed.
 pub fn app_exe(name: &str) -> Option<PathBuf> {
     let exe = local_data()

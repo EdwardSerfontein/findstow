@@ -15,6 +15,7 @@ use super::lyrics;
 use super::open::Target;
 use super::paths;
 use super::query::{Query, SQL_MARKS};
+use super::talestow;
 use crate::api::types::{Hit, HitGroup, IndexStatus, Preview, PreviewAction, PreviewLine, Source};
 
 const NOTE_EXT: &[&str] = &["md", "markdown"];
@@ -213,6 +214,7 @@ fn hidden(meta: &std::fs::Metadata) -> bool {
 
 /// Every note and media file under the folders: (path, kind, modified, size).
 fn walk(roots: &[String]) -> Vec<(String, &'static str, i64, i64)> {
+    let tales = talestow::library();
     let mut out = Vec::new();
     let mut seen_dirs = HashSet::new();
     let mut stack: Vec<(PathBuf, usize)> = roots.iter().map(|r| (PathBuf::from(r), 0)).collect();
@@ -232,7 +234,7 @@ fn walk(roots: &[String]) -> Vec<(String, &'static str, i64, i64)> {
             }
             let Ok(meta) = e.metadata() else { continue };
             if ft.is_dir() {
-                if depth < MAX_DEPTH && !hidden(&meta) && !SKIP_DIRS.contains(&name.to_lowercase().as_str()) && !cloud_only(&meta) {
+                if depth < MAX_DEPTH && !hidden(&meta) && !SKIP_DIRS.contains(&name.to_lowercase().as_str()) && !cloud_only(&meta) && !talestow::skips(&dir, &name, tales.as_deref()) {
                     stack.push((e.path(), depth + 1));
                 }
                 continue;
@@ -259,7 +261,9 @@ fn walk(roots: &[String]) -> Vec<(String, &'static str, i64, i64)> {
 
 /// Bring the index up to date; returns (notes, songs).
 pub fn scan_all() -> Result<(u32, u32)> {
-    let roots = folders();
+    let mut roots = folders();
+    // Books written in Talestow are always searched, like the other Stow apps' data.
+    roots.extend(talestow::library().map(|d| d.to_string_lossy().to_string()));
     set_message("Looking through your folders…");
     let found = walk(&roots);
     let known: std::collections::HashMap<String, (i64, i64)> = with_db(|c| {
@@ -459,6 +463,8 @@ pub fn search(q: &Query, kind: &str, limit: usize) -> HitGroup {
     let source = if kind == "note" { Source::Notes } else { Source::Songs };
     let mut group = HitGroup { source, total: 0, hits: vec![], note: String::new() };
     let Some(fts) = q.fts() else { return group };
+    let tales = if kind == "note" { talestow::library() } else { None };
+    let mut books = talestow::Books::default();
     with_db(|c| {
         group.total = c
             .query_row(
@@ -491,6 +497,23 @@ pub fn search(q: &Query, kind: &str, limit: usize) -> HitGroup {
         for (path, title, artist, album, snippet, body, from) in rows.flatten() {
             if kind == "note" {
                 let line = best_line(&body, q);
+                let tale = tales.as_deref().and_then(|lib| Some((lib, talestow::text_of(&path, lib)?)));
+                if let Some((lib, t)) = tale {
+                    if books.in_trash(lib, &t) {
+                        group.total = group.total.saturating_sub(1);
+                        continue;
+                    }
+                    group.hits.push(Hit {
+                        source,
+                        kind: t.kind.into(),
+                        title: q.mark(&t.title),
+                        subtitle: format!("Talestow · {}", books.title(lib, &t.book)),
+                        snippet: if q.count_in(&body) > 0 { line_snippet(&body, line, q) } else { snippet },
+                        place: String::new(),
+                        target: Target::Tale { file: path, line, book: t.book, id: t.id }.encode(),
+                    });
+                    continue;
+                }
                 group.hits.push(Hit {
                     source,
                     kind: "Markdown".into(),
@@ -533,7 +556,7 @@ fn line_snippet(body: &str, line: u32, q: &Query) -> String {
 
 pub fn preview(target: &Target, q: &Query) -> Option<Preview> {
     match target {
-        Target::Note { file, line } => {
+        Target::Note { file, line } | Target::Tale { file, line, .. } => {
             let (title, body): (String, String) = with_db(|c| {
                 c.query_row("SELECT title, body FROM files WHERE path = ?1", [file], |r| Ok((r.get(0)?, r.get(1)?))).ok()
             })?;
@@ -546,6 +569,18 @@ pub fn preview(target: &Target, q: &Query) -> Option<Preview> {
                 .map(|(i, t)| PreviewLine { label: (i + 1).to_string(), text: q.mark(t), focus: i as u32 + 1 == *line })
                 .collect();
             let editor = super::open::line_editor_name();
+            if let Target::Tale { id, .. } = target {
+                return Some(Preview {
+                    title: title.trim_end_matches(&format!(" [{id}]")).to_string(),
+                    subtitle: file.clone(),
+                    lines,
+                    actions: vec![
+                        PreviewAction { id: "app".into(), label: "Open in Talestow".into(), primary: true },
+                        PreviewAction { id: "folder".into(), label: "Show in folder".into(), primary: false },
+                    ],
+                    path: file.clone(),
+                });
+            }
             Some(Preview {
                 title,
                 subtitle: file.clone(),

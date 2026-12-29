@@ -122,7 +122,7 @@ pub fn preview(target: String, input: String) -> Result<Preview> {
         Target::Article { .. } | Target::Page { .. } => sitestow::preview(&t, &q),
         Target::LibHighlight { .. } => libstow::preview(&t, &q),
         Target::LibPage { .. } => books::preview(&t, &q),
-        Target::Note { .. } | Target::Song { .. } => files::preview(&t, &q),
+        Target::Note { .. } | Target::Tale { .. } | Target::Song { .. } => files::preview(&t, &q),
     };
     p.ok_or_else(|| anyhow!("This is no longer there."))
 }
@@ -151,7 +151,7 @@ pub fn open_result(target: String, input: String, action: String) -> Result<Stri
         }
         ("file", _) | ("folder", _) => {
             let path = match &t {
-                Target::Note { file, .. } | Target::Song { file } | Target::Page { file, .. } => file.clone(),
+                Target::Note { file, .. } | Target::Tale { file, .. } | Target::Song { file } | Target::Page { file, .. } => file.clone(),
                 Target::Transcript { episode, .. } | Target::Episode { episode } => {
                     reelstow::episode_file(*episode).ok_or_else(|| anyhow!("The episode isn't downloaded."))?
                 }
