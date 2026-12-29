@@ -26,6 +26,8 @@ Results come grouped, with the matching words marked and the exact spot named: "
 
 The Stow apps open at the right spot when Findstow sends them a `reelstow://`, `sitestow://`, `libstow://` or `talestow://` link. If the app is already open, it comes forward and shows that spot.
 
+**Add to a project** puts the selected result in one of [Homestow](https://github.com/EdwardSerfontein/homestow)'s projects. Homestow and the other apps can start a search here with a `findstow://search?q=` link.
+
 ## Lyrics
 
 Lyrics are read from the song file's own tags or from a `.lrc` file beside it, which most players use. Timed `.lrc` lyrics let Findstow say when a line is sung.

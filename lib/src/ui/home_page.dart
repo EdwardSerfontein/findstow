@@ -35,6 +35,8 @@ class _HomePageState extends State<HomePage> {
         ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 3)));
     });
     state.focusRequest.addListener(_focusSearch);
+    state.searchRequest.addListener(_onSearchRequest);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onSearchRequest());
     state.addListener(_onChange);
   }
 
@@ -42,6 +44,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _messages?.cancel();
     state.focusRequest.removeListener(_focusSearch);
+    state.searchRequest.removeListener(_onSearchRequest);
     state.removeListener(_onChange);
     _input.dispose();
     _focus.dispose();
@@ -56,6 +59,15 @@ class _HomePageState extends State<HomePage> {
   void _focusSearch() {
     _focus.requestFocus();
     _input.selection = TextSelection(baseOffset: 0, extentOffset: _input.text.length);
+  }
+
+  void _onSearchRequest() {
+    final words = state.searchRequest.value;
+    if (words == null || !mounted) return;
+    state.searchRequest.value = null;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    state.showOnly(null);
+    _setText(words);
   }
 
   void _setText(String q) {
@@ -698,6 +710,7 @@ class _PreviewViewState extends State<_PreviewView> {
     'page' => Icons.open_in_browser,
     'folder' => Icons.folder_open,
     'file' => Icons.play_arrow,
+    'project' => Icons.create_new_folder_outlined,
     _ => Icons.open_in_new,
   };
 }

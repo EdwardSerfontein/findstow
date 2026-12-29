@@ -15,8 +15,10 @@ Future<void> main(List<String> args) async {
   // Starting Findstow again while it is open brings this window forward, ready to type.
   const MethodChannel('findstow/open').setMethodCallHandler((call) async {
     state.focusRequest.value++;
+    if (call.arguments is String) state.openLinks((call.arguments as String).split('\n'));
   });
   await state.start();
+  state.openLinks(args);
   runApp(FindstowApp(state: state));
   AppLifecycleListener(onExitRequested: () async {
     await core.shutdown();

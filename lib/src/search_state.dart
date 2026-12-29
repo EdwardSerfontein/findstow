@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'rust/api/app.dart' as core;
 import 'rust/api/types.dart';
+import 'stow_links.dart';
 
 /// How many results each group shows when searching everything.
 const groupLimit = 5;
@@ -49,6 +50,15 @@ class SearchState extends ChangeNotifier {
 
   /// Asks the window to put the cursor in the search box.
   final focusRequest = ValueNotifier<int>(0);
+
+  /// Words another Stow app asks to search for.
+  final searchRequest = ValueNotifier<String?>(null);
+
+  /// Act on a `findstow://search?q=<words>` link among a launch's arguments.
+  void openLinks(List<String> args) {
+    final words = args.map((a) => stowValue(a, 'findstow://search', 'q')).nonNulls.firstOrNull;
+    if (words != null) searchRequest.value = words;
+  }
 
   Timer? _debounce;
   Timer? _statusTimer;
@@ -249,6 +259,7 @@ class SearchState extends ChangeNotifier {
     _statusTimer?.cancel();
     messages.close();
     focusRequest.dispose();
+    searchRequest.dispose();
     super.dispose();
   }
 }

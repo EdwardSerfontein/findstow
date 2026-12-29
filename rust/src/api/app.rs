@@ -5,7 +5,7 @@ use anyhow::{anyhow, bail, Result};
 use super::types::*;
 use crate::engine::open::{self, Target};
 use crate::engine::query::Query;
-use crate::engine::{books, files, libstow, reelstow, sitestow};
+use crate::engine::{books, files, libstow, paths, reelstow, sitestow};
 
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
@@ -124,7 +124,11 @@ pub fn preview(target: String, input: String) -> Result<Preview> {
         Target::LibPage { .. } => books::preview(&t, &q),
         Target::Note { .. } | Target::Tale { .. } | Target::Song { .. } => files::preview(&t, &q),
     };
-    p.ok_or_else(|| anyhow!("This is no longer there."))
+    let mut p = p.ok_or_else(|| anyhow!("This is no longer there."))?;
+    if paths::app_exe("Homestow").is_some() {
+        p.actions.push(PreviewAction { id: "project".into(), label: "Add to a project".into(), primary: false });
+    }
+    Ok(p)
 }
 
 /// Do one of a preview's actions; returns what happened, in words.
@@ -135,6 +139,11 @@ pub fn open_result(target: String, input: String, action: String) -> Result<Stri
             let (app, link) = open::link_for(&t, &input).ok_or_else(|| anyhow!("This can't be opened in an app."))?;
             open::launch_app(app, &link)?;
             Ok(format!("Opened in {app}"))
+        }
+        ("project", _) => {
+            let p = preview(target, input.clone())?;
+            open::launch_app("Homestow", &open::project_link(&t, &input, &p))?;
+            Ok("Choose the project in Homestow".into())
         }
         ("line", Target::Note { file, line }) => {
             open::open_at_line(file, *line)?;
