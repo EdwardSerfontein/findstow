@@ -109,6 +109,19 @@ pub fn link_for(target: &Target, find: &str) -> Option<(&'static str, String)> {
     })
 }
 
+/// The link that adds a result to one of Homestow's projects.
+pub fn project_link(target: &Target, input: &str, p: &crate::api::types::Preview) -> String {
+    let link = link_for(target, input).map(|(_, l)| l).unwrap_or_else(|| match target {
+        Target::Note { file, .. } | Target::Song { file } | Target::Page { file, .. } => app_link("file", "open", &[("path", file.clone())]),
+        _ => String::new(),
+    });
+    let focus: Vec<&str> = p.lines.iter().filter(|l| l.focus).map(|l| l.text.as_str()).collect();
+    // Without the marks around the words found.
+    let plain = |s: &str| s.replace(['\u{E000}', '\u{E001}'], "");
+    let text: String = plain(&focus.join(" ")).chars().take(1500).collect();
+    app_link("homestow", "add", &[("title", plain(&p.title)), ("from", plain(&p.subtitle)), ("text", text), ("link", link)])
+}
+
 /// Start a Stow app with a link; an app already open takes the link and comes forward.
 pub fn launch_app(app: &str, link: &str) -> Result<()> {
     let exe = paths::app_exe(app).ok_or_else(|| anyhow!("{app} isn't installed on this PC."))?;
@@ -325,6 +338,16 @@ mod tests {
         assert_eq!(link, "reelstow://transcript?episode=7&at=61000&find=hit%20the%20road");
         let t = Target::Tale { file: "x".into(), line: 3, book: "Ou Krismis".into(), id: "1caom11r".into() };
         assert_eq!(link_for(&t, "\"by die see\"").unwrap().1, "talestow://scene?book=Ou%20Krismis&id=1caom11r&find=by%20die%20see");
+        use crate::api::types::{Preview, PreviewLine};
+        let p = Preview {
+            title: "a \u{E000}b\u{E001}".into(),
+            subtitle: String::new(),
+            lines: vec![PreviewLine { label: String::new(), text: "x \u{E000}y\u{E001}".into(), focus: true }],
+            actions: vec![],
+            path: String::new(),
+        };
+        let note = Target::Note { file: r"C:\n.md".into(), line: 1 };
+        assert_eq!(project_link(&note, "b", &p), "homestow://add?title=a%20b&text=x%20y&link=file%3A%2F%2Fopen%3Fpath%3DC%253A%255Cn.md");
         let t = Target::Transcript { episode: 7, at_ms: 61_000 };
         assert_eq!(plain_words(" \"come  back\" "), "come back");
         assert_eq!(Target::decode(&t.encode()).unwrap(), t);
