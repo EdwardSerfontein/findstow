@@ -11,6 +11,7 @@ Type a few words and Findstow searches all of these at once:
 | Saved articles (the reading list) | Sitestow | the paragraph, in the reader |
 | Markdown notes (`.md`) | your folders | the line, in VS Code (or Notepad++) when installed |
 | Songs and videos: titles, artists, albums and lyrics | your folders (Reelstow's downloads, Music…) | the song; timed lyrics show when the line is sung |
+| Scenes and story notes of the books you write | [Talestow](https://github.com/EdwardSerfontein/talestow) | the words, in Talestow |
 | Copied websites | Sitestow | the page in your browser, scrolled to the words |
 | Inside your books (Wikipedia, Wikibooks, docs…) | Libstow, using Kiwix | the page in Libstow, with the words found |
 
@@ -23,7 +24,7 @@ Results come grouped, with the matching words marked and the exact spot named: "
 - **Chips** under the search box show one kind of result at a time, with all its matches.
 - **Recent searches** show when the box is empty.
 
-The Stow apps open at the right spot when Findstow sends them a `reelstow://`, `sitestow://` or `libstow://` link. If the app is already open, it comes forward and shows that spot.
+The Stow apps open at the right spot when Findstow sends them a `reelstow://`, `sitestow://`, `libstow://` or `talestow://` link. If the app is already open, it comes forward and shows that spot.
 
 ## Lyrics
 
@@ -48,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1
 
 The script copies the app to `%LOCALAPPDATA%\Programs\Findstow` and adds Desktop and Start menu shortcuts.
 
-For testing, `FINDSTOW_HOME`, `REELSTOW_HOME`, `SITESTOW_HOME` and `LIBSTOW_HOME` point Findstow at other data folders. `cargo run --release --example find_check -- "some words"` (in `rust/`) indexes and searches from the command line.
+For testing, `FINDSTOW_HOME`, `REELSTOW_HOME`, `SITESTOW_HOME`, `LIBSTOW_HOME` and `TALESTOW_HOME` point Findstow at other data folders. `cargo run --release --example find_check -- "some words"` (in `rust/`) indexes and searches from the command line.
 
 ## How it works
 

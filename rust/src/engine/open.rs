@@ -27,6 +27,8 @@ pub enum Target {
     Page { file: String, url: String, db: String },
     /// A Markdown file; `line` counts from 1.
     Note { file: String, line: u32 },
+    /// A scene or story note of a book in Talestow (`book` is its folder's name).
+    Tale { file: String, line: u32, book: String, id: String },
     /// A song or video.
     Song { file: String },
 }
@@ -98,6 +100,10 @@ pub fn link_for(target: &Target, find: &str) -> Option<(&'static str, String)> {
         Target::LibPage { book, path, .. } => (
             "Libstow",
             app_link("libstow", "page", &[("book", book.clone()), ("path", path.clone()), ("find", find)]),
+        ),
+        Target::Tale { book, id, .. } => (
+            "Talestow",
+            app_link("talestow", "scene", &[("book", book.clone()), ("id", id.clone()), ("find", find)]),
         ),
         _ => return None,
     })
@@ -317,6 +323,9 @@ mod tests {
         let (app, link) = link_for(&t, "hit the road").unwrap();
         assert_eq!(app, "Reelstow");
         assert_eq!(link, "reelstow://transcript?episode=7&at=61000&find=hit%20the%20road");
+        let t = Target::Tale { file: "x".into(), line: 3, book: "Ou Krismis".into(), id: "1caom11r".into() };
+        assert_eq!(link_for(&t, "\"by die see\"").unwrap().1, "talestow://scene?book=Ou%20Krismis&id=1caom11r&find=by%20die%20see");
+        let t = Target::Transcript { episode: 7, at_ms: 61_000 };
         assert_eq!(plain_words(" \"come  back\" "), "come back");
         assert_eq!(Target::decode(&t.encode()).unwrap(), t);
         assert_eq!(file_url(r"C:\Users\a b\x#1.html"), "file:///C:/Users/a%20b/x%231.html");

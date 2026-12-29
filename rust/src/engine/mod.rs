@@ -9,3 +9,4 @@ pub mod paths;
 pub mod query;
 pub mod reelstow;
 pub mod sitestow;
+pub mod talestow;
